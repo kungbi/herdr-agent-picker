@@ -50,6 +50,10 @@ fn scenario(case: &str) {
     }
     f.write_json("data.json", &data);
     let mut p = f.spawn(&[], 24, 160);
+    if case != "empty_list" {
+        p.wait_for(b"Task 1");
+        p.send(b"p");
+    }
     if case == "scrolled_entry" {
         let mut screen = Screen::new(24, 160);
         let mut offset = 0;

@@ -183,8 +183,14 @@ fn exercise_picker(name: &str, count: usize, keys: &[&[u8]], expected: Option<&s
     fixture.seed_event("w1:p4", "idle", history + 1.0);
     let mut picker = fixture.spawn(&[], 24, if alarm { 72 } else { 100 });
     picker.wait_for(if count <= 12 { b"Agent 5" } else { b"Agent 10" });
-    picker.wait_for(b"PREVIEW for w1:p1");
+    if name == "preview_default" {
+        picker.drain(Duration::from_millis(500));
+    }
     let output = picker.text();
+    assert!(
+        !output.contains("PREVIEW for "),
+        "preview visible on launch"
+    );
     if alarm {
         assert!(output.contains("[!]"), "unread marker clipped\n{output}");
         let red = Regex::new(r"\x1b\[[0-9;]*38;2;255;85;85(?:;[0-9;]*)?m\[!\]").unwrap();
@@ -216,9 +222,11 @@ fn exercise_picker(name: &str, count: usize, keys: &[&[u8]], expected: Option<&s
             ]),
         "{calls:?}",
     );
-    let mut live_read = READ_PREVIEW.to_vec();
-    live_read[6] = "40"; // Two pages in this fixture's 20-row preview.
-    assert!(calls.iter().any(|call| call == &live_read), "{calls:?}");
+    assert_eq!(
+        calls.len(),
+        data_calls.len(),
+        "hidden preview contacted a pane: {calls:?}"
+    );
     assert_eq!(fixture.focus(), None, "opening the picker changed focus");
     if count <= 12 {
         assert_sections(&output, count, opened, history);
@@ -248,8 +256,7 @@ fn exercise_picker(name: &str, count: usize, keys: &[&[u8]], expected: Option<&s
 
     if matches!(
         name,
-        "preview_default"
-            | "preview_move"
+        "preview_move"
             | "preview_toggle"
             | "preview_long_line"
             | "preview_padded"
@@ -314,7 +321,7 @@ macro_rules! picker_cases {
 picker_cases! {
     alarm_unread_cancel: 5, [b"q"], None;
     alarm_unread_open: 5, [b"\r"], Some("w1:p1");
-    preview_padded: 5, [b"\r"], Some("w1:p1");
+    preview_padded: 5, [b"p", b"\r"], Some("w1:p1");
     quit: 5, [b"q"], None;
     search_q_text: 5, [b"/", b"Agent2q", b"\r", b"\x7f", b"\r"], Some("w1:p2");
     search_escape_quit: 5, [b"/", b"q", b"\x1b", b"q"], None;
@@ -327,13 +334,13 @@ picker_cases! {
     search_escape_number: 5, [b"/", b"Agent2", b"\x1b", b"1"], Some("w1:p3");
     search_escape_no_match: 5, [b"/", b"No such agent 987", b"\x1b", b"1"], Some("w1:p3");
     search_escape_navigation: 5, [b"/", b"Agent2", b"\x1b", b"j", b"\r"], Some("w1:p1");
-    search_escape_preview: 5, [b"/", b"Agent2", b"\x1b", b"p", b"p", b"\r"], Some("w1:p2");
+    search_escape_preview: 5, [b"/", b"Agent2", b"\x1b", b"p", b"\r"], Some("w1:p2");
     search_escape_reenter: 5, [b"/", b"Agent2", b"\x1b", b"/", b"Agent4", b"\r"], Some("w1:p4");
     preview_default: 5, [b"\r"], Some("w1:p1");
-    preview_move: 5, [b"j", b"\r"], Some("w1:p4");
-    preview_toggle: 5, [b"p", b"p", b"\r"], Some("w1:p1");
-    preview_hidden: 5, [b"p", b"j", b"\r"], Some("w1:p4");
-    preview_long_line: 5, [b"\r"], Some("w1:p1");
+    preview_move: 5, [b"p", b"j", b"\r"], Some("w1:p4");
+    preview_toggle: 5, [b"p", b"p", b"p", b"\r"], Some("w1:p1");
+    preview_hidden: 5, [b"p", b"p", b"j", b"\r"], Some("w1:p4");
+    preview_long_line: 5, [b"p", b"\r"], Some("w1:p1");
     select: 5, [b"jkj", b"\r"], Some("w1:p4");
     cancel: 5, [b"jkj", b"\x1b"], None;
     cross_up: 5, [b"jk", b"\r"], Some("w1:p1");

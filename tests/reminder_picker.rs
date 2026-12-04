@@ -260,9 +260,6 @@ fn schedule(pty: &mut Pty, keys: &[u8], store: &ReminderStore<'_>) {
 }
 
 fn show_badge(pty: &mut Pty) {
-    // Reveal the end-of-row badge in the narrow fixture.
-    pty.clear();
-    pty.send(b"p");
     pty.wait_for(b"[alarm ");
 }
 

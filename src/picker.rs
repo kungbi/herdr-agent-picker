@@ -656,7 +656,7 @@ pub fn focus_preview(path: &Path, pane: &str) -> Result<()> {
             Err(e) => return Err(e.into()),
         }
     }
-    if expanded || resized {
+    if (expanded || resized) && std::env::var_os("FZF_PREVIEW_LINES").is_some() {
         print!("change-preview-window(default:right:60%:nowrap:follow:+0)");
     }
     Ok(())
@@ -715,7 +715,7 @@ pub fn main() -> Result<()> {
     // Reloading the agent list restarts fzf's preview, even for the same pane.
     let history = quote(&cache.with_extension("history").to_string_lossy());
     let mut args=vec!["--ansi".into(),
-        "--no-tty-default".into(),"--color=dark,fg+:-1".into(),"--sync".into(),"--no-input".into(),"--no-sort".into(),"--no-multi".into(),"--layout=reverse".into(),"--track".into(),"--id-nth=1".into(),"--raw".into(),"--query=!^──".into(),"--with-shell=/bin/sh -c".into(),"--delimiter=\t".into(),"--with-nth=2..".into(),"--border=rounded".into(),"--border-label= Agents ".into(),"--header=1-9/Enter: focus  J/K: down/up 2 lines  U/D: half page  Ctrl+D/U: jump  /: search  p: preview  i: interact  a/r: alarm  Esc: back/close  q: close".into(),format!("--preview={preview}"),"--preview-window=right:60%:nowrap:follow".into(),format!("--bind=/:show-input+clear-query+disable-raw+unbind({search})"),"--bind=p:toggle-preview,q:abort,ctrl-l:clear-screen+change-preview-label( Preview )".into(),format!("--bind=j:down-match,k:up-match,down:down-match,up:up-match,ctrl-j:down-match,ctrl-k:up-match,load:pos({selected})+unbind(load)"),format!("--bind=esc:ignore,ctrl-]:transform:if [ \"$FZF_INPUT_STATE\" = hidden ]; then printf abort; else printf '%s' 'change-query(!^──)+enable-raw+rebind({search})'; fi"),"--bind=ctrl-]:+hide-input".into(),"--bind=enter:transform:if [ -n {1} ] && [ {1} != '@section' ]; then printf accept; fi".into(),"--bind=double-click:transform:if [ -n {1} ] && [ {1} != '@section' ]; then printf accept; fi".into(),format!("--bind=every(1):bg-transform:{reload}"),format!("--bind=a:execute-silent:{reminder} menu {{1}}"),format!("--bind=r:execute-silent:{reminder} list"),"--bind=a:+clear-screen,r:+clear-screen".into()];
+        "--no-tty-default".into(),"--color=dark,fg+:-1".into(),"--sync".into(),"--no-input".into(),"--no-sort".into(),"--no-multi".into(),"--layout=reverse".into(),"--track".into(),"--id-nth=1".into(),"--raw".into(),"--query=!^──".into(),"--with-shell=/bin/sh -c".into(),"--delimiter=\t".into(),"--with-nth=2..".into(),"--border=rounded".into(),"--border-label= Agents ".into(),"--header=1-9/Enter: focus  J/K: down/up 2 lines  U/D: half page  Ctrl+D/U: jump  /: search  p: preview  i: interact  a/r: alarm  Esc: back/close  q: close".into(),format!("--preview={preview}"),"--preview-window=right:60%:nowrap:follow:hidden".into(),format!("--bind=/:show-input+clear-query+disable-raw+unbind({search})"),"--bind=p:toggle-preview,q:abort,ctrl-l:clear-screen+change-preview-label( Preview )".into(),format!("--bind=j:down-match,k:up-match,down:down-match,up:up-match,ctrl-j:down-match,ctrl-k:up-match,load:pos({selected})+unbind(load)"),format!("--bind=esc:ignore,ctrl-]:transform:if [ \"$FZF_INPUT_STATE\" = hidden ]; then printf abort; else printf '%s' 'change-query(!^──)+enable-raw+rebind({search})'; fi"),"--bind=ctrl-]:+hide-input".into(),"--bind=enter:transform:if [ -n {1} ] && [ {1} != '@section' ]; then printf accept; fi".into(),"--bind=double-click:transform:if [ -n {1} ] && [ {1} != '@section' ]; then printf accept; fi".into(),format!("--bind=every(1):bg-transform:{reload}"),format!("--bind=a:execute-silent:{reminder} menu {{1}}"),format!("--bind=r:execute-silent:{reminder} list"),"--bind=a:+clear-screen,r:+clear-screen".into()];
     args.push(format!(
         "--bind=resize:transform:if [ -f {history} ]; then touch {history}.resized; fi; printf refresh-preview"
     ));
@@ -728,10 +728,10 @@ pub fn main() -> Result<()> {
         ("U", -3),
         ("D", 3),
     ] {
-        args.push(format!("--bind={keys}:transform:{scroll} {step} {{1}}"));
+        args.push(format!("--bind={keys}:transform:if [ -n \"$FZF_PREVIEW_LINES\" ]; then {scroll} {step} {{1}}; fi"));
     }
     args.push(format!(
-        "--bind=end:transform:rm -f {history}; if [ -f {history}.expanded ]; then rm -f {history}.expanded {history}.resized; printf '%s' 'change-preview-window(default:right:60%:nowrap:follow:+0)+refresh-preview'; elif [ -f {history}.resized ]; then rm -f {history}.resized; printf '%s' 'change-preview-window(default:right:60%:nowrap:follow:+0)+refresh-preview+preview-bottom'; else printf preview-bottom; fi"
+        "--bind=end:transform:[ -n \"$FZF_PREVIEW_LINES\" ] || exit 0; rm -f {history}; if [ -f {history}.expanded ]; then rm -f {history}.expanded {history}.resized; printf '%s' 'change-preview-window(default:right:60%:nowrap:follow:+0)+refresh-preview'; elif [ -f {history}.resized ]; then rm -f {history}.resized; printf '%s' 'change-preview-window(default:right:60%:nowrap:follow:+0)+refresh-preview+preview-bottom'; else printf preview-bottom; fi"
     ));
     args.push(format!(
         "--bind=focus:transform:{} {{1}}",
