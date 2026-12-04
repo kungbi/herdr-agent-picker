@@ -364,7 +364,7 @@ def main():
              "--raw", "--query=!^──", "--with-shell=/bin/sh -c",
              "--delimiter=\t", "--with-nth=2..", "--border=rounded", "--border-label= Agents ",
              "--header=1-9/Enter: focus  Ctrl+D/U: jump  /: search  p: preview  a/r: alarm  Esc: back/close  q: close",
-             f"--preview={preview_command}", "--preview-window=right:60%:wrap-word",
+             f"--preview={preview_command}", "--preview-window=right:60%:wrap-word:hidden",
              f"--bind=/:show-input+clear-query+disable-raw+unbind({search_keys})",
              "--bind=p:toggle-preview,q:abort,resize:refresh-preview",
              f"--bind=j:down-match,k:up-match,down:down-match,up:up-match,ctrl-j:down-match,ctrl-k:up-match,load:pos({selected_index})+unbind(load)",

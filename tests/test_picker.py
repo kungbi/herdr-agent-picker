@@ -116,7 +116,7 @@ print(json.dumps({'result': result}))
     scenarios = [
         ('alarm_unread_cancel', 5, [b'q'], None),
         ('alarm_unread_open', 5, [b'\r'], 'w1:p1'),
-        ('preview_padded', 5, [b'\r'], 'w1:p1'),
+        ('preview_padded', 5, [b'p', b'\r'], 'w1:p1'),
         ('quit', 5, [b'q'], None),
         ('search_q_text', 5, [b'/', b'Agent2q', b'\r', b'\x7f', b'\r'], 'w1:p2'),
         ('search_escape_quit', 5, [b'/', b'q', b'\x1b', b'q'], None),
@@ -129,13 +129,13 @@ print(json.dumps({'result': result}))
         ('search_escape_number', 5, [b'/', b'Agent2', b'\x1b', b'1'], 'w1:p3'),
         ('search_escape_no_match', 5, [b'/', b'No such agent 987', b'\x1b', b'1'], 'w1:p3'),
         ('search_escape_navigation', 5, [b'/', b'Agent2', b'\x1b', b'j', b'\r'], 'w1:p1'),
-        ('search_escape_preview', 5, [b'/', b'Agent2', b'\x1b', b'p', b'p', b'\r'], 'w1:p2'),
+        ('search_escape_preview', 5, [b'/', b'Agent2', b'\x1b', b'p', b'\r'], 'w1:p2'),
         ('search_escape_reenter', 5, [b'/', b'Agent2', b'\x1b', b'/', b'Agent4', b'\r'], 'w1:p4'),
         ('preview_default', 5, [b'\r'], 'w1:p1'),
-        ('preview_move', 5, [b'j', b'\r'], 'w1:p4'),
-        ('preview_toggle', 5, [b'p', b'p', b'\r'], 'w1:p1'),
-        ('preview_hidden', 5, [b'p', b'j', b'\r'], 'w1:p4'),
-        ('preview_long_line', 5, [b'\r'], 'w1:p1'),
+        ('preview_move', 5, [b'p', b'j', b'\r'], 'w1:p4'),
+        ('preview_toggle', 5, [b'p', b'p', b'p', b'\r'], 'w1:p1'),
+        ('preview_hidden', 5, [b'p', b'p', b'j', b'\r'], 'w1:p4'),
+        ('preview_long_line', 5, [b'p', b'\r'], 'w1:p1'),
         ('select', 5, [b'jkj', b'\r'], 'w1:p4'),
         ('cancel', 5, [b'jkj', b'\x1b'], None),
         ('cross_up', 5, [b'jk', b'\r'], 'w1:p1'),
@@ -184,20 +184,20 @@ print(json.dumps({'result': result}))
         status = None
         try:
             ready_item = b'Agent 5' if count <= 12 else b'Agent 10'
-            while (ready_item not in output or b'PREVIEW for w1:p1' not in output) and time.monotonic() < deadline:
+            while ready_item not in output and time.monotonic() < deadline:
                 if select.select([fd], [], [], 0.1)[0]:
                     output.extend(os.read(fd, 65536))
             assert ready_item in output, output.decode(errors='replace')
-            assert b'PREVIEW for w1:p1' in output, 'Preview is not visible by default'
+            assert b'PREVIEW for w1:p1' not in output, 'Preview is visible by default'
             if unread_alarm:
-                assert b'[!]' in output, 'Unread alarm was clipped by the visible preview'
+                assert b'[!]' in output, 'Unread alarm marker is missing'
                 assert re.search(rb'\x1b\[[0-9;]*38;2;255;85;85(?:;[0-9;]*)?m\[!\]', output), 'Unread marker lost its red color'
                 assert store.unread(scope) == {'w1:p1'}, 'Previewing an agent acknowledged its alarm'
             ready_ms = (time.monotonic() - opened_at) * 1000
             calls = call_log.read_text().splitlines()
             data_calls = [call for call in calls if not call.startswith(('pane read ', 'pane get ', 'terminal attach ', 'agent get '))]
             assert data_calls in (["api snapshot"], ["agent list", "workspace list", "tab list"]), calls
-            assert 'pane read w1:p1 --source recent-unwrapped --lines 30 --format ansi' in calls, calls
+            assert calls == data_calls, 'Hidden preview contacted a pane on startup'
             assert not focus_log.exists(), 'Opening the picker changed focus'
             if count <= 12:
                 assert b'3m ago' in output, 'Completion age is missing'
@@ -246,7 +246,7 @@ print(json.dumps({'result': result}))
                         output.extend(os.read(fd, 65536))
                     assert b'!^' not in output, repr(output[-4000:])
                 assert not focus_log.exists(), 'Partial input or navigation changed focus'
-            if scenario in ('preview_default', 'preview_move', 'preview_toggle', 'preview_long_line', 'preview_padded', 'search_escape_preview'):
+            if scenario in ('preview_move', 'preview_toggle', 'preview_long_line', 'preview_padded', 'search_escape_preview'):
                 preview_text = f'PREVIEW for {expected}'.encode()
                 until = time.monotonic() + 3
                 while preview_text not in output and time.monotonic() < until:

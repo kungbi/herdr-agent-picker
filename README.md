@@ -16,10 +16,10 @@ A compact, keyboard-driven agent popup for Herdr.
   navigate results and Enter to focus. Esc clears the search and returns to normal
   navigation without closing the picker, even with an empty query or no matches.
   Press Esc or `q` in normal mode to close; while searching, `q` is ordinary text.
-- Preview opens automatically on the right, using 60% of the popup width.
+- Preview starts hidden. Press `p` outside search to toggle it on the right,
+  using 60% of the popup width.
   Codex, Hermes and other agents use the same colored terminal snapshot path:
   their own rendered output, not a second Markdown renderer or rebuilt chat.
-  Press `p` outside search to hide or show it.
   Preview may contain sensitive terminal text; hide it before screen sharing.
 - Press `1`–`9` to focus a numbered item immediately, without Enter.
 - Current Done and Active agents come first, followed by idle completion history by date.

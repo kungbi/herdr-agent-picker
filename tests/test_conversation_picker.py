@@ -118,6 +118,7 @@ print(json.dumps({'result': result}))
             assert STYLES.sub('', rendered) == STYLES.sub('', expected), repr(rendered)
             assert STYLES.findall(rendered) == STYLES.findall(source)
             assert len(rendered.splitlines()) == len(source.splitlines())
+        calls.write_text('')
         pid, fd = pty.fork()
         if pid == 0:
             os.execve(sys.executable, [sys.executable, str(ROOT / 'agent-picker.py')], environment)
@@ -143,6 +144,11 @@ print(json.dumps({'result': result}))
             assert marker in output, output.decode(errors='replace')[-10000:]
 
         try:
+            wait_for(b'Agents')
+            drain(0.5)
+            assert b'FIRST_RESPONSE' not in output, 'Preview is visible by default'
+            assert set(calls.read_text().splitlines()) == {'api snapshot'}, 'Hidden preview contacted a pane on startup'
+            os.write(fd, b'p')
             wait_for(b'WRAP_END')
             visible = re.sub(rb'\x1b\[[0-?]*[ -/]*[@-~]', b'', output).replace(b'\r', b'')
             assert b'FIRST_RESPONSE' in visible and b'**CODE_LITERAL**' in visible
