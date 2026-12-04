@@ -127,6 +127,8 @@ fn native_conversation(columns: u16) {
     assert_rendering(&fixture, "w1:p2", second, second, &styles);
 
     let mut picker = fixture.spawn(&[], 28, columns);
+    picker.wait_for(b"Fixture 1");
+    picker.send(b"p");
     picker.wait_for(b"WRAP_END");
     let output = picker.text();
     let visible = common::plain(&output);

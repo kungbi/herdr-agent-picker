@@ -6,6 +6,13 @@ use std::time::{Duration, Instant};
 
 const WAIT: Duration = Duration::from_secs(8);
 
+fn spawn_with_preview(fixture: &Fixture, rows: u16, cols: u16) -> Pty {
+    let mut picker = fixture.spawn(&["picker"], rows, cols);
+    picker.wait_for(b" Agents ");
+    picker.send(b"p");
+    picker
+}
+
 fn setup(label: &str) -> Fixture {
     let mut fixture = Fixture::new(label);
     let data = fixture.path("snapshot.json");
@@ -171,7 +178,7 @@ fn keeps_preview_viewport(origin: &str) {
         }),
     );
     publish_rows(&fixture, 1, 30, "");
-    let mut picker = fixture.spawn(&["picker"], 18, 100);
+    let mut picker = spawn_with_preview(&fixture, 18, 100);
     let mut screen = Screen::new(18, 100);
     let has = |rows: &[String], value: &str| rows.iter().any(|row| row == value);
     wait_screen(&fixture, &mut picker, &mut screen, |rows| {
@@ -256,7 +263,7 @@ fn working_agent_redraw_does_not_repeat_history() {
         f.write("content", &text);
     };
     publish(0);
-    let mut picker = f.spawn(&["picker"], 18, 100);
+    let mut picker = spawn_with_preview(&f, 18, 100);
     let mut screen = Screen::new(18, 100);
     for tick in 0..=3 {
         publish(tick);
@@ -294,7 +301,7 @@ fn older_history_on_demand() {
         }),
     );
     publish_rows(&fixture, 1, 95, "");
-    let mut picker = fixture.spawn(&["picker"], 18, 100);
+    let mut picker = spawn_with_preview(&fixture, 18, 100);
     let mut screen = Screen::new(18, 100);
     wait_screen(&fixture, &mut picker, &mut screen, |rows| {
         rows.last().is_some_and(|row| row == "ROW_95")
@@ -420,7 +427,7 @@ fn codex_traverses_text_history_beyond_ansi_viewport() {
             assert!(!output.contains("CX068"));
         }
     }
-    let mut picker = fixture.spawn(&["picker"], 18, 100);
+    let mut picker = spawn_with_preview(&fixture, 18, 100);
     let mut screen = Screen::new(18, 100);
     let markers = |screen: &Screen| -> Vec<usize> {
         screen
@@ -702,7 +709,7 @@ fn wrapped_live_follow_resumes_at_exact_bottom() {
         fixture.write("content", &content);
     };
     publish(30);
-    let mut picker = fixture.spawn(&["picker"], 18, 100);
+    let mut picker = spawn_with_preview(&fixture, 18, 100);
     let mut screen = Screen::new(18, 100);
     wait_wrapped(&fixture, &mut picker, &mut screen, |rows| {
         rows.last().is_some_and(|row| row.contains("END_30"))
@@ -788,7 +795,7 @@ fn tall_preview_fills_with_recent_history() {
         }),
     );
     publish_rows(&fixture, 1, 80, "");
-    let mut picker = fixture.spawn(&["picker"], 48, 100);
+    let mut picker = spawn_with_preview(&fixture, 48, 100);
     let mut screen = Screen::new(48, 100);
     wait_screen(&fixture, &mut picker, &mut screen, |rows| {
         rows.last().is_some_and(|row| row == "ROW_80")
@@ -882,7 +889,7 @@ fn held_during_resize_read_preserves_viewport() {
         }),
     );
     publish_rows(&fixture, 1, 95, "");
-    let mut picker = fixture.spawn(&["picker"], 48, 100);
+    let mut picker = spawn_with_preview(&fixture, 48, 100);
     let mut screen = Screen::new(48, 100);
     wait_screen(&fixture, &mut picker, &mut screen, |rows| {
         rows.last().is_some_and(|row| row == "ROW_95")
@@ -962,7 +969,7 @@ fn list_reload_preserves_held_preview() {
         "agents": [agent("p1", "Agent", true), agent("p2", "Other", false)], "workspaces": [], "tabs": []
     }));
     publish_rows(&fixture, 1, 94, "_EDIT");
-    let mut picker = fixture.spawn(&["picker"], 48, 100);
+    let mut picker = spawn_with_preview(&fixture, 48, 100);
     let mut screen = Screen::new(48, 100);
     wait_screen(&fixture, &mut picker, &mut screen, |rows| {
         rows.last().is_some_and(|r| r == "ROW_94_EDIT")
@@ -1013,7 +1020,7 @@ fn held_preview_survives_resize_at_top_and_near_bottom() {
         }),
     );
     publish_rows(&fixture, 1, 80, "");
-    let mut picker = fixture.spawn(&["picker"], 48, 100);
+    let mut picker = spawn_with_preview(&fixture, 48, 100);
     let mut screen = Screen::new(48, 100);
     wait_screen(&fixture, &mut picker, &mut screen, |rows| {
         rows.last().is_some_and(|row| row == "ROW_80")
@@ -1237,7 +1244,7 @@ fn picker_origin(scenario: &str) {
     }
     set_origin_snapshot(&fixture, &snapshot);
 
-    let mut picker = fixture.spawn(&["picker"], 28, 100);
+    let mut picker = spawn_with_preview(&fixture, 28, 100);
     let known_origin = matches!(
         scenario,
         "session-origin" | "origin-not-selected" | "plugin-origin" | "context-only"
@@ -1439,7 +1446,7 @@ fn cross_tab_history_survives_attach_and_returns_to_selected_tail() {
         assert_eq!(direct_read(format), full);
     }
 
-    let mut picker = fixture.spawn(&["picker"], 18, 100);
+    let mut picker = spawn_with_preview(&fixture, 18, 100);
     let mut screen = Screen::new(18, 100);
     let rows = |screen: &Screen| -> Vec<String> {
         screen
@@ -1583,7 +1590,7 @@ fn repeated_scroll_after_resize_keeps_attached_preview_responsive() {
         "cross-tab/p2",
         &(1..=2080).map(|n| format!("B{n:04}\n")).collect::<String>(),
     );
-    let mut picker = fixture.spawn(&["picker"], 18, 100);
+    let mut picker = spawn_with_preview(&fixture, 18, 100);
     let mut screen = Screen::new(18, 100);
     let markers = |screen: &Screen| -> Vec<usize> {
         screen
@@ -1694,7 +1701,7 @@ fn cross_workspace_word_wrapped_history_pages_from_attached_tail() {
     native.extend((107..=120).map(|n| format!("    • HX{n:03} item: Verify that the timer still advances after\n    opening the view for this entry.\n")));
     native.push_str("STATUS_ONE\nSTATUS_TWO\nSTATUS_THREE\nSTATUS_FOUR\n");
     fixture.write("cross-tab/p2.attached-content", &native);
-    let mut picker = fixture.spawn(&["picker"], 37, 126);
+    let mut picker = spawn_with_preview(&fixture, 37, 126);
     let mut screen = Screen::new(37, 126);
     let marker = regex::Regex::new(r"HX([0-9]{3})").unwrap();
     let rows = |screen: &Screen| -> Vec<String> {

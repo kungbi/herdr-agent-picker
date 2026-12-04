@@ -101,6 +101,8 @@ fn styled_history_paging_and_viewport() {
         }));
         fixture.env("DATA", fixture.path("snapshot.json"));
         let mut picker = fixture.spawn(&["picker"], 18, 100);
+        picker.wait_for(b" Agents ");
+        picker.send(b"p");
         let mut screen = Screen::new(18, 100);
         if cross_tab {
             picker.wait_until(|| fixture.events().iter().any(|e| e == "read p1"), WAIT);
