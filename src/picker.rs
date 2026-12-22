@@ -93,9 +93,14 @@ pub fn render() -> Result<(String, usize)> {
     let result = request(&["api", "snapshot"])?;
     render_snapshot(&result["snapshot"])
 }
+// Herdr 0.9.5 omits HERDR_PANE_ID for popup overlays. The plugin and
+// entrypoint identify the picker even when it has no public pane ID.
+fn is_picker_popup(var: impl Fn(&str) -> Option<String>) -> bool {
+    var("HERDR_PLUGIN_ID").as_deref() == Some("agent-picker")
+        && var("HERDR_PLUGIN_ENTRYPOINT_ID").as_deref() == Some("picker")
+}
 // Agent `focused` flags and the initial fzf row are not the session focus.
-// A plugin popup has its own HERDR_PANE_ID; only invocation context can
-// identify the pane behind it when the session focus points at the popup.
+// When a popup ID is available, exclude it from preview origin candidates.
 fn preview_origin(snapshot: &Value, context: &Value, popup: Option<&str>) -> Option<String> {
     let candidates = [
         snapshot["focused_pane_id"].as_str(),
@@ -689,11 +694,9 @@ pub fn main() -> Result<()> {
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or(Value::Null);
-    let popup = (std::env::var("HERDR_PLUGIN_ID").as_deref() == Ok("agent-picker")
-        && std::env::var("HERDR_PLUGIN_ENTRYPOINT_ID").as_deref() == Ok("picker"))
-    .then(|| std::env::var("HERDR_PANE_ID").ok())
-    .flatten();
-    let origin = preview_origin(&result["snapshot"], &context, popup.as_deref());
+    let popup = is_picker_popup(|key| std::env::var(key).ok());
+    let popup_id = popup.then(|| std::env::var("HERDR_PANE_ID").ok()).flatten();
+    let origin = preview_origin(&result["snapshot"], &context, popup_id.as_deref());
     let (content, selected) = render_snapshot(&result["snapshot"])?;
     let _ = reminders::ensure_worker(&Store::new(state_dir()));
     let tmp = TempDir::new()?;
@@ -762,9 +765,11 @@ pub fn main() -> Result<()> {
     let output = {
         // Restore before focusing the destination pane, including on errors.
         #[cfg(target_os = "macos")]
-        let _keyboard = popup
-            .as_ref()
-            .and_then(|_| crate::input_source::start(&exe));
+        let _keyboard = if popup {
+            crate::input_source::start(&exe)
+        } else {
+            None
+        };
         crate::interaction::run(
             fzf_command,
             content.as_bytes(),
@@ -949,6 +954,19 @@ mod tests {
         );
         assert!(expanded[68].starts_with("\x1b[32m"));
         assert_eq!(prefix.saturating_sub(start).saturating_sub(2), 65);
+    }
+    #[test]
+    fn picker_popup_does_not_require_a_pane_id() {
+        let mut vars = BTreeMap::from([
+            ("HERDR_PLUGIN_ID", "agent-picker"),
+            ("HERDR_PLUGIN_ENTRYPOINT_ID", "picker"),
+        ]);
+        assert!(is_picker_popup(|key| vars.get(key).map(|s| s.to_string())));
+        vars.insert("HERDR_PANE_ID", "popup");
+        assert!(is_picker_popup(|key| vars.get(key).map(|s| s.to_string())));
+        vars.insert("HERDR_PLUGIN_ENTRYPOINT_ID", "other");
+        assert!(!is_picker_popup(|key| vars.get(key).map(|s| s.to_string())));
+        assert!(!is_picker_popup(|_| None));
     }
     #[test]
     fn preview_origin_uses_session_focus_or_plugin_context_without_guessing() {
