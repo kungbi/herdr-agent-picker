@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On macOS, switch to the last ASCII keyboard while the picker is open and
+  restore the prior input source on exit unless the user changed it.
 - Replace the line composer with direct raw terminal input in the right preview.
 - Keep fzf painting through a PTY relay; pin and revalidate the target, sanitize
   snapshot escapes, stop visibly on attachment/identity failures and keep Esc local.

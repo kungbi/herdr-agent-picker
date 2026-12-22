@@ -155,6 +155,7 @@ impl Fixture {
         let fake = f.path("herdr");
         std::os::unix::fs::symlink(fake_binary(), &fake).unwrap();
         f.env("HERDR_BIN_PATH", fake)
+            .env("HERDR_AGENT_PICKER_ASCII_INPUT", "0")
             .env("TERM", "xterm-256color")
             .env("COLORTERM", "truecolor")
             .env("FAKE_MODE", "picker");

@@ -37,6 +37,12 @@ output are synthetic; no live Herdr sessions or notifications were used.
 - Refreshes the list and status every second while the popup is open.
 - Per-agent reminders with time presets, custom dates and cancellation.
 
+On macOS, opening the Herdr popup temporarily selects the last ASCII keyboard
+so shortcuts like `j` and `k` work when you start in Korean. Closing the popup
+restores the original input source unless you switched it yourself, for example
+to type in search or the preview. Set `HERDR_AGENT_PICKER_ASCII_INPUT=0` in
+the popup environment to disable this behavior.
+
 ## Requirements
 
 - Herdr 0.9.1 or newer.

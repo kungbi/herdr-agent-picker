@@ -759,11 +759,18 @@ pub fn main() -> Result<()> {
         .args(args)
         .env_remove("FZF_DEFAULT_OPTS")
         .env_remove("FZF_DEFAULT_OPTS_FILE");
-    let output = crate::interaction::run(
-        fzf_command,
-        content.as_bytes(),
-        &cache.with_extension("preview-lock"),
-    )?;
+    let output = {
+        // Restore before focusing the destination pane, including on errors.
+        #[cfg(target_os = "macos")]
+        let _keyboard = popup
+            .as_ref()
+            .and_then(|_| crate::input_source::start(&exe));
+        crate::interaction::run(
+            fzf_command,
+            content.as_bytes(),
+            &cache.with_extension("preview-lock"),
+        )?
+    };
     match output.status.code() {
         Some(0) => (),
         Some(1 | 130) => return Ok(()),

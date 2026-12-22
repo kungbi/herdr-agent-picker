@@ -3,6 +3,8 @@ mod config;
 mod dialog;
 mod hermes_binding;
 mod hermes_history;
+#[cfg(any(target_os = "macos", test))]
+mod input_source;
 mod interaction;
 mod picker;
 mod preview;
@@ -28,6 +30,11 @@ fn run() -> Result<()> {
     };
     match args.first().map(String::as_str).unwrap_or("picker") {
         "picker" => picker::main(),
+        #[cfg(target_os = "macos")]
+        "--input-source-guard" => {
+            input_source::guard();
+            Ok(())
+        }
         "open" => util::exec_herdr(&[
             "plugin",
             "pane",
